@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portaria</title>
+<style>
+:root{color-scheme:light dark;--a:#1f4e9c}
+body{font:16px system-ui,sans-serif;max-width:760px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:8px;margin:3px 0}
+button{background:var(--a);color:#fff;border:0;border-radius:4px}
+#aviso{border:3px solid var(--a);border-top-width:14px;border-radius:8px;padding:12px;font-size:1.3rem}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid #8884}
+</style>
+<h1>Portaria</h1><div id="aviso">Aguardando leitura</div>
+<h2>Registrar passagem</h2>
+<select id="s"><option value="entrada">Entrada</option><option value="saida">Saída</option></select>
+<input id="p" placeholder="Placa"><button onclick="digitada()">Registrar placa</button><br>
+<input id="f" type="file" accept="image/*" capture="environment" onchange="foto()">
+<h2>Cadastrar morador ou mensalista</h2>
+<input id="vp" placeholder="Placa"> <input id="vn" placeholder="Nome"> <input id="vu" placeholder="Apto / unidade">
+<label><input id="va" type="checkbox" checked> Autorizado</label> <button onclick="cadastrar()">Salvar cadastro</button>
+<h2>Movimentos</h2><table id="m"></table><h2>Veículos</h2><table id="v"></table>
+<script>
+const $=i=>document.getElementById(i);
+async function api(u,o){const r=await fetch(u,o),j=await r.json();if(!r.ok){$('aviso').textContent=typeof j.detail=='string'?j.detail:'Dados inválidos';throw 0}return j}
+const json=d=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+const mostrar=l=>$('aviso').textContent=l.map(x=>x.placa+': '+x.mensagem).join(' | ')||'Nenhuma placa encontrada';
+async function digitada(){mostrar([await api('/api/leitura',json({placa:$('p').value,sentido:$('s').value}))]);atualizar()}
+async function foto(){const d=new FormData();d.append('arquivo',$('f').files[0]);mostrar(await api('/api/foto?sentido='+$('s').value,{method:'POST',body:d}));$('f').value='';atualizar()}
+async function cadastrar(){await api('/api/veiculos',json({placa:$('vp').value,nome:$('vn').value,unidade:$('vu').value,autorizado:$('va').checked}));atualizar()}
+function tabela(el,linhas){el.replaceChildren();linhas.forEach(l=>{const tr=el.insertRow();l.forEach(c=>tr.insertCell().textContent=c??'')})}
+async function atualizar(){const d=await api('/api/painel'),h=t=>t?t.replace('T',' '):'';
+tabela($('m'),[['Placa','Entrada','Saída','Valor (R$)'],...d.movimentos.map(x=>[x.placa,h(x.entrada),h(x.saida),x.valor?.toFixed(2)])]);
+tabela($('v'),[['Placa','Nome','Unidade','Autorizado'],...d.veiculos.map(x=>[x.placa,x.nome,x.unidade,x.autorizado?'Sim':'Não'])])}
+atualizar();setInterval(atualizar,5000)
+</script></html>

@@ -1,0 +1,6 @@
+fast-alpr[onnx]
+fastapi
+uvicorn
+python-multipart
+opencv-python
+numpy
